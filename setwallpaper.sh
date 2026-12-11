@@ -1,0 +1,1 @@
+/home/ohms/.local/bin/setwallpaper.sh
