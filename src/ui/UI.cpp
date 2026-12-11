@@ -2,9 +2,9 @@
 #include "../defines.hpp"
 #include "../helpers/Logger.hpp"
 #include "../helpers/GlobalState.hpp"
-#include "../ipc/HyprlandSocket.hpp"
 #include "../ipc/IPC.hpp"
 #include "../config/WallpaperMatcher.hpp"
+#include "../helpers/Splashes.hpp"
 
 #include <algorithm>
 #include <random>
@@ -22,6 +22,40 @@ static std::string_view pruneDesc(const std::string_view& sv) {
     if (sv.contains('('))
         return Hyprutils::String::trim(sv.substr(0, sv.find_last_of('(')));
     return sv;
+}
+
+static std::string getRandomSplash() {
+    const auto NOW = std::chrono::system_clock::now();
+    const auto TIME = std::chrono::system_clock::to_time_t(NOW);
+
+    const std::tm* LOCAL_PTR = std::localtime(&TIME);
+
+    if (!LOCAL_PTR)
+        return NSplashes::SPLASHES.front();
+
+    const std::tm LOCAL = *LOCAL_PTR;
+
+    const std::vector<std::string>* POOL = &NSplashes::SPLASHES;
+
+    // New Year: December 27 - January 2
+    if ((LOCAL.tm_mon == 11 && LOCAL.tm_mday >= 27) ||
+        (LOCAL.tm_mon == 0 && LOCAL.tm_mday <= 2)) {
+        POOL = &NSplashes::SPLASHES_NEWYEAR;
+    }
+
+    // Christmas: December 20 - December 26
+    else if (LOCAL.tm_mon == 11 && LOCAL.tm_mday >= 20) {
+        POOL = &NSplashes::SPLASHES_CHRISTMAS;
+    }
+
+    if (POOL->empty())
+        return NSplashes::SPLASHES.front();
+
+    static std::mt19937 RNG{std::random_device{}()};
+
+    std::uniform_int_distribution<std::size_t> DIST(0, POOL->size() - 1);
+
+    return (*POOL)[DIST(RNG)];
 }
 
 class CWallpaperTarget::CImagesData {
@@ -53,7 +87,8 @@ class CWallpaperTarget::CImagesData {
 
 CWallpaperTarget::CWallpaperTarget(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoolkit::IOutput> output, const std::vector<std::string>& path, Hyprtoolkit::eImageFitMode fitMode,
                                    const int timeout, const std::string& order) : m_monitorName(output->port()), m_backend(backend) {
-    static const auto SPLASH_REPLY = HyprlandSocket::getFromSocket("/splash");
+
+    static const std::string SPLASH_TEXT = getRandomSplash();
 
     static const auto PENABLESPLASH = Hyprlang::CSimpleConfigValue<Hyprlang::INT>(g_config->hyprlang(), "splash");
     static const auto PSPLASHOFFSET = Hyprlang::CSimpleConfigValue<Hyprlang::INT>(g_config->hyprlang(), "splash_offset");
@@ -95,12 +130,9 @@ CWallpaperTarget::CWallpaperTarget(SP<Hyprtoolkit::IBackend> backend, SP<Hyprtoo
     m_window->m_rootElement->addChild(m_null);
     m_null->addChild(m_image);
 
-    if (!SPLASH_REPLY)
-        g_logger->log(LOG_ERR, "Can't get splash: {}", SPLASH_REPLY.error());
-
-    if (SPLASH_REPLY && *PENABLESPLASH) {
+	if (*PENABLESPLASH) {
         m_splash = Hyprtoolkit::CTextBuilder::begin()
-                       ->text(std::string{SPLASH_REPLY.value()})
+                       ->text(std::string{SPLASH_TEXT})
                        ->fontSize({Hyprtoolkit::CFontSize::HT_FONT_TEXT, 1.15F})
                        ->color([] { return g_ui->backend()->getPalette()->m_colors.text; })
                        ->a(*PSPLASHALPHA)
