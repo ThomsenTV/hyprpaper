@@ -8,6 +8,12 @@ Hyprpaper is a simple and fast wallpaper utility for Hyprland with the ability t
  - fractional scaling support
  - IPC for fast wallpaper switches
 
+Custom features:
+ - Ability to designate a custom folder. Hyprpaper will then choose a random Image from that folder and subfolders and set it to the wallpaper. A new image is choosen every time hyprland starts.
+   - this requires one to execute the file `setwallpapers.sh` after hyprpaper has been started once.
+ - Custom splash quotes can be set.
+   - Set via `Splashes.hpp`. Supports custom xmas and new year quotes (Though this has been supported by default).
+
 # Installation
 
 [Arch Linux](https://archlinux.org/packages/extra/x86_64/hyprpaper/): `pacman -S hyprpaper`
