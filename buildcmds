@@ -1,0 +1,5 @@
+#!/bin/env bash
+
+cmake --no-warn-unused-cli -DCMAKE_BUILD_TYPE:STRING=Release -DCMAKE_INSTALL_PREFIX:PATH="$HOME/.local" -S . -B ./build
+cmake --build ./build --config Release --target hyprpaper -j"$(nproc)"
+cmake --install ./build
